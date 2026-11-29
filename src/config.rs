@@ -75,6 +75,8 @@ pub struct Config {
     pub digits: bool,
     /// Optional filter command run with `sh -c`: transcript on stdin, text on stdout.
     pub postproc: String,
+    /// The word list: terms the model misspells and what it writes instead.
+    pub words: PathBuf,
 }
 
 impl Config {
@@ -98,6 +100,7 @@ impl Config {
             trailing: " ".into(),
             digits: false,
             postproc: String::new(),
+            words: dirs.config_file.with_file_name("words"),
         }
     }
 
@@ -180,6 +183,7 @@ impl Config {
             "TRAILING" => v.clone_into(&mut self.trailing),
             "DIGITS" => self.digits = parse_bool(v)?,
             "POSTPROC" => v.clone_into(&mut self.postproc),
+            "WORDS" => self.words = PathBuf::from(v),
             // The bash version's helper path; the Rust build has no helper.
             "PIPE_BIN" => {}
             _ => return Ok(Some(format!("unknown setting {key}, ignored"))),

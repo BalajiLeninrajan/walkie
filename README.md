@@ -61,6 +61,22 @@ Put `KEY=value` lines in `~/.config/walkie/config`.
 | `TRAILING` | `" "` | Added after each dictation |
 | `POSTPROC` | empty | A command to clean up the text before it's typed. It gets the text on stdin |
 
+## Technical words and names
+
+The speech model knows everyday English, so it writes "sequel" for SQL, "gooey" for GUI and "herder" for Herdr. Teach it your words in `~/.config/walkie/words`, one per line, with what it writes instead after a colon:
+
+```
+SQL: sequel
+GUI: gooey
+.zshrc: zish rc
+Herdr: herder
+GitHub
+```
+
+walkie types each word exactly as you wrote it. Case, spaces and punctuation don't matter when matching, so `GitHub` also fixes "Git Hub" and `GUI` fixes "G U I". A word with nothing after it, like `GitHub`, only fixes how it's written.
+
+When a word comes out wrong, run `walkie last` to see what walkie heard and add that. A replacement applies everywhere, so only list words you never mean literally. Edits take effect on your next dictation.
+
 ## On-screen indicator
 
 If you use [DankMaterialShell](https://github.com/AvengeMedia/DankMaterialShell), the installer adds a small pill at the bottom of the screen that shows a mic level while you talk. Turn off `NOTIFY` if you use it. See [plugin/README.md](plugin/README.md) for its settings.

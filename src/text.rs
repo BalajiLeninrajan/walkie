@@ -1,14 +1,35 @@
 //! Turning the model's output into the text that gets typed.
 
 use std::io::{Read, Write};
+use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use text2num::{Language, replace_numbers_in_text};
 
+use crate::words::Words;
+
 /// Collapses newlines and runs of whitespace into single spaces and trims.
 pub fn normalize(raw: &str) -> String {
     raw.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Applies the word list at `path`, if there is one. Problems with the file
+/// go to the session log and the text passes through.
+pub fn words(path: &Path, text: &str) -> String {
+    let list = match std::fs::read_to_string(path) {
+        Ok(list) => list,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return text.to_owned(),
+        Err(e) => {
+            eprintln!("walkie: reading {}: {e}", path.display());
+            return text.to_owned();
+        }
+    };
+    let (words, warnings) = Words::parse(&list);
+    for w in warnings {
+        eprintln!("walkie: {}: {w}", path.display());
+    }
+    words.apply(text)
 }
 
 /// Rewrites spoken numbers as digits: "twenty five" becomes "25". Isolated
