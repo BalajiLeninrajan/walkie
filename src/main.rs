@@ -15,6 +15,7 @@ mod session;
 mod session_env;
 mod sound;
 mod text;
+mod words;
 
 use std::process::ExitCode;
 

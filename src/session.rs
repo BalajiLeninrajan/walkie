@@ -259,17 +259,7 @@ fn record(
     let raw = if pcm.len() < MIN_SAMPLES { String::new() } else { engine.transcribe(&pcm)? };
     drop(engine);
 
-    let mut out = text::normalize(&raw);
-    if cfg.digits && !out.is_empty() {
-        out = text::digits(&out);
-    }
-    if !cfg.postproc.is_empty() && !out.is_empty() {
-        let (filtered, err) = text::postproc(&cfg.postproc, &out, POSTPROC_TIMEOUT);
-        if let Some(err) = err {
-            eprintln!("walkie: {err}");
-        }
-        out = filtered;
-    }
+    let out = clean_up(cfg, &raw);
     eprintln!(
         "walkie: press_to_audio_ms={} load_ms={} audio_s={:.2} release_to_text_ms={} {}",
         first_audio_ms.map_or_else(|| "none".into(), |t| t.saturating_sub(st.pressed_ms).to_string()),
@@ -289,6 +279,27 @@ fn record(
     output::deliver(cfg, &format!("{out}{}", cfg.trailing))?;
     fb.notifier.show(out, 1500);
     Ok(())
+}
+
+/// Turns the model's output into the text to type: the word list, then
+/// digits, then the `POSTPROC` filter.
+fn clean_up(cfg: &Config, raw: &str) -> String {
+    let mut out = text::normalize(raw);
+    if out.is_empty() {
+        return out;
+    }
+    out = text::words(&cfg.words, &out);
+    if cfg.digits {
+        out = text::digits(&out);
+    }
+    if !cfg.postproc.is_empty() {
+        let (filtered, err) = text::postproc(&cfg.postproc, &out, POSTPROC_TIMEOUT);
+        if let Some(err) = err {
+            eprintln!("walkie: {err}");
+        }
+        out = filtered;
+    }
+    out
 }
 
 /// Peak RSS and CPU time so far, for the log line the benchmarks read.

@@ -17,7 +17,7 @@ Push-to-talk dictation for Wayland. Hold a key, talk, let go, and the text is ty
 
 1. It opens the microphone, starts loading the model on a second thread, beeps, and starts writing the state file for the indicator.
 2. `walkie stop` (key release) sends `release` over the socket. The session keeps recording for `TAIL_MS` so the last word isn't cut, then stops.
-3. It transcribes, cleans up the text (optional digits and `POSTPROC` filter), appends it to the history, types it, and exits.
+3. It transcribes, cleans up the text (the word list, optional digits and `POSTPROC` filter), appends it to the history, types it, and exits.
 
 A tap shorter than `LOCK_MS` locks the recording instead, for hands-free dictation. The next press-and-release ends it. Text is only ever typed on a key release, so the push-to-talk key is never held while keystrokes arrive.
 
@@ -108,6 +108,7 @@ Other commands:
 | `TAIL_MS` | `150` | Keep recording this long after release |
 | `MAX_SECONDS` | `300` | Finish on our own if the release never arrives. A session still running 120 s after that is ended |
 | `DIGITS` | `0` | `1` writes numbers as digits: "twenty five" becomes "25". Isolated "one" and "two" stay words |
+| `WORDS` | `~/.config/walkie/words` | The word list, described below |
 | `POSTPROC` | empty | Filter command run with `sh -c`, transcript on stdin. Killed after 10 s, and the text passes through unchanged |
 | `TYPE_MODE` | `type` | `paste` copies with `wl-copy` and presses Ctrl+V, or Ctrl+Shift+V in terminals |
 | `TERMINALS` | `foot\|kitty\|Alacritty\|alacritty\|ghostty\|wezterm\|herdr\|konsole\|gnome-terminal` | niri `app_id`s that get Ctrl+Shift+V. Exact names separated by `\|` |
@@ -117,6 +118,14 @@ Other commands:
 | `SOUND_DIR` | `$DATA/sounds` | `start.wav`, `stop.wav`, `lock.wav`, `error.wav` override the built-in beeps (16-bit PCM) |
 | `SOUND_VOLUME` | `0.4` | 0 to 1 |
 | `NOTIFY` | `1` | Desktop notifications for each step. With the DMS indicator you'll probably want `0`. Errors still notify |
+
+The word list is read at each dictation and applied before `DIGITS` and `POSTPROC`. Each line is `term: alias, alias` or a bare `term`; `#` starts a comment. Matching works like this:
+
+- Both sides are lowercased and reduced to letters and digits, and a run of up to 8 transcript words matches when its joined key equals a term's or alias's key. So `GitHub` matches "Git Hub", `GUI` matches "G U I", and `.zshrc: zish rc` matches "Zish-RC".
+- The longest run wins. A run doesn't cross a word ending in `.`, `,`, `?`, `!`, `;` or `:`, so "Plan a. B" stays as it is.
+- Punctuation and `'s` around the run stay, minus any the term already has, so ".zshrc" doesn't become "..zshrc".
+- A term whose key is one character, like `C++` or `C#`, matches only through its aliases, so a lone "C" stays a C.
+- If two entries share a key, the later line wins.
 
 Files:
 
@@ -188,6 +197,7 @@ The layout:
 | `src/engine.rs`, `csrc/engine.c` | transcribe.cpp |
 | `src/keyboard.rs`, `src/output.rs` | Virtual keyboard, paste mode, niri focus query |
 | `src/indicator.rs` | State file writer |
+| `src/words.rs` | Word list |
 | `src/ipc.rs`, `src/notify.rs`, `src/history.rs`, `src/text.rs`, `src/sound.rs`, `src/session_env.rs` | The rest |
 | `plugin/` | DMS plugin |
 | `scripts/dist.sh` | Builds and packages a release |
